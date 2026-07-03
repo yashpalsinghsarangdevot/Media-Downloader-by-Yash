@@ -1,0 +1,23 @@
+# Executables / Binaries
+*.exe
+dist/
+build/
+*.spec
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# IDEs
+.vscode/
+.idea/
