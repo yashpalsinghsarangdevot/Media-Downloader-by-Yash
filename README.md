@@ -20,6 +20,14 @@
 
 ---
 
+## 📱 Looking for the Android App?
+
+This repository contains the Windows desktop version of Media Downloader. 
+If you are looking for the native Android app to download videos straight to your phone, check out the dedicated repository here:
+👉 **[Media Downloader (Android Version)](https://github.com/yashpalsinghsarangdevot/Media-Dowmloader-Yash-Android)**
+
+---
+
 ## 📥 Download Standalone
 
 For users who don't want to install Python, you can download the latest pre-compiled version for Windows:
