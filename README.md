@@ -22,13 +22,26 @@
 
 ## 📱 Looking for the Android App?
 
-This repository contains the Windows desktop version of Media Downloader. 
-If you are looking for the native Android app to download videos straight to your phone, check out the dedicated repository here:
-👉 **[Media Downloader (Android Version)](https://github.com/yashpalsinghsarangdevot/Media-Dowmloader-Yash-Android)**
+Did you know there is also a native Android version of Media Downloader? 
+It brings the full power of `yt-dlp` and `FFmpeg` directly to your phone, featuring:
+* **Share-to-Download:** Instantly start a download by tapping "Share" on any video in YouTube, Instagram, or Twitter and selecting MDownloader.
+* **Background Downloads:** Uses Android WorkManager to download massive files silently in the background.
+* **Native Execution:** Runs completely on your device with maximum privacy and speed.
+
+### Android System Requirements
+* **Minimum Android Version:** Android 7.0 (API Level 24)
+* **Target Android Version:** Android 15+ (API Level 36)
+* **Permissions Required:** Storage Access (to save videos to Gallery) and Notifications (for background tracking).
+
+### How to Download the Android App
+The Android `.apk` file is attached directly to the Releases page of this repository!
+1. Go to the **[Releases](https://github.com/yashpalsinghsarangdevot/Media-Downloader-by-Yash/releases/latest)** tab.
+2. Download the `.apk` file.
+3. Install it on your Android device.
 
 ---
 
-## 📥 Download Standalone
+## 📥 Download Standalone PC Version
 
 For users who don't want to install Python, you can download the latest pre-compiled version for Windows:
 
