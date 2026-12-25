@@ -1,167 +1,156 @@
-# Media Downloader by Yash
+<div align="center">
 
-<p align="center">
-  <img src="./assets/logo.png" width="180" alt="Media Downloader Logo">
-  <br>
-  <b>**Media Downloader Pro** is a high-performance, professional-grade media extraction tool designed for power users who demand the highest quality content. Unlike standard downloaders that limit you to 360p or low-bitrate audio, this app unlocks the full potential of your media links, allowing for seamless extraction of **4K and 8K Ultra-HD video** and high-fidelity **320kbps audio**.
+  <img src="./assets/logo.png" width="160" alt="Media Downloader by Yash Logo" />
 
-  Powered by a sharded parallel download engine and integrated with FFmpeg for precise trimming, it serves as a centralized hub for archiving content from over **1,000+ websites** with zero quality loss.
-</b>
-</p>
+  <h1>🎬 Media Downloader by Yash (PC)</h1>
 
----
+  <p>
+    <strong>Ultra-HD 4K/8K Video, 320kbps Audio & Spotify Downloader for Windows</strong><br />
+    Powered by a self-updating <code>yt-dlp</code> engine, <code>FFmpeg</code>, <code>Deno</code>, and <code>spotDL</code>.
+  </p>
 
-## 💻 System Requirements
+  <p>
+    <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows" />
+    <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
+    <img src="https://img.shields.io/badge/UI-PyQt6-41CD52?style=for-the-badge&logo=qt&logoColor=white" alt="PyQt6" />
+    <img src="https://img.shields.io/badge/Engine-yt--dlp%20%2B%20FFmpeg-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="yt-dlp + FFmpeg" />
+    <img src="https://img.shields.io/badge/Spotify-spotDL-1DB954?style=for-the-badge&logo=spotify&logoColor=white" alt="Spotify" />
+    <img src="https://img.shields.io/badge/Auto--Update-Enabled-00ADB5?style=for-the-badge" alt="Auto Update" />
+  </p>
 
-* **Operating System:** Windows 10 or Windows 11 (64-bit)
-* **RAM:** Minimum 4GB (8GB recommended for 4K video merging)
-* **Disk Space:** ~500 MB for internal binaries and temporary cache.
-* **Dependencies:** None if using the standalone `.exe`. Python 3.9+ if building from source.
+  <p>
+    <a href="#-key-features">Features</a> •
+    <a href="#-ui-preview">Preview</a> •
+    <a href="#-download--install">Download</a> •
+    <a href="#-auto-update-engine">Auto-Update</a> •
+    <a href="#-keyboard-shortcuts">Shortcuts</a> •
+    <a href="#-looking-for-android">Android App</a>
+  </p>
 
----
-
-## 📱 Looking for the Android App?
-
-Did you know there is also a native Android version of Media Downloader? 
-It brings the full power of `yt-dlp` and `FFmpeg` directly to your phone, featuring:
-* **Share-to-Download:** Instantly start a download by tapping "Share" on any video in YouTube, Instagram, or Twitter and selecting MDownloader.
-* **Background Downloads:** Uses Android WorkManager to download massive files silently in the background.
-* **Native Execution:** Runs completely on your device with maximum privacy and speed.
-
-### Android System Requirements
-* **Minimum Android Version:** Android 7.0 (API Level 24)
-* **Target Android Version:** Android 15+ (API Level 36)
-* **Permissions Required:** Storage Access (to save videos to Gallery) and Notifications (for background tracking).
-
-### How to Download the Android App
-The Android `.apk` file is attached directly to the Releases page of this repository!
-1. Go to the **[Releases](https://github.com/yashpalsinghsarangdevot/Media-Downloader-by-Yash/releases/latest)** tab.
-2. Download the `.apk` file.
-3. Install it on your Android device.
-
----
-
-## 📥 Download Standalone PC Version
-
-For users who don't want to install Python, you can download the latest pre-compiled version for Windows:
-
-*   **[Download .exe (Portable)](https://github.com/yashpalsinghsarangdevot/Media-Downloader-by-Yash/releases/latest)** - Single file, just run it.
-*   **[Download .zip (Full Package)](https://github.com/yashpalsinghsarangdevot/Media-Downloader-by-Yash/releases/latest)** - Recommended if the portable version has issues.
-
----
-
-## 🛠️ How to Use
-
-1.  **Analyze Link:** Paste any supported media URL (YouTube, Instagram, etc.) and click **ANALYZE LINK**.
-2.  **Select Quality:** Once analyzed, pick your preferred resolution or bitrate from the dropdown menu.
-3.  **Choose Category:** Select **Video** (full clip), **Audio Only** (music), or **Video-Only**.
-4.  **Trimming (Optional):** Check "Enable Trimming" and enter your desired segment times.
-5.  **Extract:** Click **DOWNLOAD NOW** to start the process.
-6.  **Track:** Monitor progress in real-time on the main page, and view your completed files in the **Finished Clips** tab.
+</div>
 
 ---
 
 ## 📸 UI Preview
 
 <p align="center">
-  <img src="./assets/gui_preview.png" width="800" alt="Media Downloader UI Preview">
+  <img src="./assets/gui_preview.png" width="820" alt="Media Downloader PC Interface" />
 </p>
 
 ---
 
-## 📖 Detailed Description
+## ✨ Key Features
 
-**Media Downloader by Yash** is an advanced multimedia tool designed to bridge the gap between complex command-line extraction utilities and the need for a streamlined, user-friendly desktop experience. Built on the industry-leading foundations of `yt-dlp` and `FFmpeg`, this application provides a robust environment for capturing, processing, and organizing digital content from over 1,000+ supported platforms.
-
-In an era where digital content is fragmented across numerous services, this tool serves as a centralized hub for content creators, researchers, and media enthusiasts. It doesn't just "download" files; it intelligently analyzes media streams to provide the highest possible quality while offering granular control over the final output. Whether you are archiving high-resolution 4K video, extracting high-fidelity 320kbps audio for production, or precisely trimming a specific segment from a massive livestream, the engine handles the technical heavy lifting in the background.
-
-### Technical Excellence & Architecture
-The core of the application is built using a multi-threaded architecture in Python and PyQt6, ensuring that the user interface remains responsive even during heavy network operations. 
-
-- **Intelligent Stream Selection:** Unlike basic downloaders, this tool utilizes a complex scoring system to automatically select the best video and audio streams, ensuring maximum compatibility with MP4/M4A containers.
-- **Precision Engineering:** The segment trimming feature utilizes FFmpeg's keyframe-aware cutting, allowing users to extract exact moments from long-form content without the need for external editing software.
-- **Bot Bypass & Resilience:** To combat aggressive bot detection on platforms like YouTube, the tool implements advanced network strategies, including IPv4 forcing (to bypass IPv6 subnet bans), user-agent rotation, and support for authenticated cookie sessions.
-
----
-
-
-## 🚀 Key Features
-
-### 🎞️ Ultra-HD Video Extraction
-*   **No Resolution Limits:** Download in 4K (2160p), 1440p, 1080p, and more.
-*   **Smart Containers:** Automatically selects the best format (MKV or MP4) to preserve original quality.
-*   **Video-Only Mode:** Extract high-res visuals without audio for professional video editing.
-
-### 🎵 High-Fidelity Audio
-*   **Pure Sound:** Extract audio-only tracks at the highest available bitrate (up to 320kbps).
-*   **Dynamic Selection:** Choose from multiple available bitrates and formats based on the source.
-
-### ✂️ Precision Trimming
-*   **Segment Extraction:** Built-in FFmpeg support allows you to download only specific parts of a video by setting exact Start and End times (HH:MM:SS).
-
-### 🗂️ Persistent History & Retry
-*   **Never Lose a Link:** All downloads are automatically saved to a local history file.
-*   **One-Click Retry:** Instantly reload failed downloads or repeat past tasks with a single click.
-*   **Detailed View:** Large, scrollable rows with hover-tooltips for easy tracking of filenames and paths.
-
-### 🎨 Modern UI/UX
-*   **Streamlined Tabs:** Clean 3-tab layout (Link Analyzer, Finished Clips, User Manual).
-*   **High-Speed Core:** Native sharding technology maxes out your local bandwidth for faster downloads.
+| Feature | Description |
+| :--- | :--- |
+| 🔄 **Self-Updating Core** | Automatically checks & updates `yt-dlp` on every launch — works in **both Python and standalone `.exe`** mode so YouTube changes never break the app. |
+| 🎥 **4K / 8K Ultra-HD Video** | No resolution caps. Extracts 2160p/4K, 1440p, 1080p60, and Video-Only streams with lossless FFmpeg merging. |
+| 🎧 **320kbps Studio Audio** | Extracts crystal-clear MP3 audio at up to 320kbps with automatic metadata. |
+| 🎵 **Spotify Tracks & Playlists** | Paste any Spotify track, album, or playlist link — powered by `spotDL` with cover art, artist tags, and synced lyrics. |
+| 📋 **Playlist & Batch Queue** | Toggle **Playlist Mode** to grab entire playlists, or use **Add to Queue → Process Queue** to batch-download multiple links sequentially. |
+| ✂️ **Precision Trimming** | Download only the exact clip you want using `HH:MM:SS` start/end timestamps with keyframe-accurate FFmpeg cutting. |
+| 🖼️ **Thumbnail Saver** | Optionally save the full-resolution video thumbnail alongside your download. |
+| ⚡ **Speed Limiter & Sharding** | Multi-threaded fragment downloading with an optional KB/s speed cap to keep your connection smooth. |
+| 🔁 **Smart Error Recovery** | Persistent download history with one-click retry dialogs if a network drop interrupts a download. |
+| 🎨 **Dark & Light Themes** | Instant one-click theme switching built right into the sidebar. |
 
 ---
 
-### 🌐 Supported Platforms
-*   **Video:** YouTube (4K/8K), Instagram (Reels), TikTok, Vimeo, Facebook, Twitter (X), Reddit, LinkedIn, Dailymotion, etc.
-*   **Audio:** SoundCloud, Mixcloud, Bandcamp, and more.
-*   **Gaming:** Twitch (Clips/VODs), Kick.
+## 🌐 Supported Platforms (1,000+ Sites)
+
+| Category | Supported Platforms |
+| :--- | :--- |
+| **Video** | YouTube (Videos, Shorts, Playlists, 4K/8K), Vimeo, Dailymotion, BiliBili |
+| **Social Media** | Instagram (Reels, Posts, Stories), TikTok, Facebook, X (Twitter), Reddit, Pinterest, LinkedIn |
+| **Music & Audio** | **Spotify** (Tracks, Albums, Playlists), SoundCloud, Bandcamp, Mixcloud |
+| **Livestreams & Gaming** | Twitch (Clips & VODs), Kick |
 
 ---
 
-## 🛠️ Installation (Development)
+## 🔄 Auto-Update Engine
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/yashpalsinghsarangdevot/Media-Downloader-by-Yash.git
-   cd Media-Downloader-by-Yash
-   ```
+YouTube and social platforms frequently change their encryption and JS challenge systems. **Media Downloader by Yash** solves this permanently:
 
-2. **Install dependencies:**
-   ```bash
-   pip install pyqt6 yt-dlp pillow
-   ```
+- **On every startup:** Silently checks for a newer `yt-dlp` release and updates automatically.
+- **Manual trigger:** Click **Check for Updates** in the sidebar anytime for an instant status check.
+- **Standalone `.exe` ready:** In compiled `.exe` mode, `update_yt_dlp.py` fetches the latest `yt-dlp.exe` directly from GitHub Releases, safely swaps it with automatic backup/rollback protection, and requires **zero user setup**.
 
-3. **Ensure Binaries are present:**
-   Place `ffmpeg.exe`, `ffprobe.exe`, `yt-dlp.exe`, and `deno.exe` in the project root.
+See [AUTO_UPDATE_GUIDE.md](./AUTO_UPDATE_GUIDE.md) for technical details.
 
-4. **Run the app:**
-   ```bash
-   python launch.py
-   ```
+---
 
-## 📦 Building Standalone Executable
+## ⌨️ Keyboard Shortcuts
 
-To generate the single-file distribution, use the following PyInstaller command:
+| Shortcut | Action |
+| :--- | :--- |
+| `Ctrl + V` | Paste URL from clipboard |
+| `Ctrl + Enter` | Analyze Link |
+| `Ctrl + D` | Start Download |
 
+---
+
+## 📥 Download & Install
+
+### Option 1: Standalone Windows Executable (No Python Required)
+1. Go to the **[Releases](https://github.com/yashpalsinghsarangdevot/Media-Downloader-by-Yash/releases/latest)** page.
+2. Download `Media Downloader by Yash.exe`.
+3. Double-click and run — `FFmpeg`, `FFprobe`, `Deno`, and `yt-dlp` are all bundled inside.
+
+### Option 2: Run from Source (Developers)
 ```bash
-pyinstaller --noconfirm --onefile --windowed --name "Media Downloader by Yash" --icon "assets/logo.png" --add-binary "ffmpeg.exe;." --add-binary "ffprobe.exe;." --add-binary "deno.exe;." --add-binary "yt-dlp.exe;." --add-data "assets;assets" launch.py
+# 1. Clone the repository
+git clone https://github.com/yashpalsinghsarangdevot/Media-Downloader-by-Yash.git
+cd "Media-Downloader-by-Yash"
+
+# 2. Install Python dependencies
+pip install PyQt6 yt-dlp spotdl pillow
+
+# 3. Ensure local binaries are in the project root
+#    ffmpeg.exe, ffprobe.exe, deno.exe, yt-dlp.exe
+
+# 4. Launch the app
+python launch.py
 ```
+
+### Build Standalone `.exe`
+```bash
+pyinstaller "Media Downloader by Yash.spec"
+```
+The compiled executable will be generated in `dist/Media Downloader by Yash.exe`.
+
+---
+
+## 💻 System Requirements
+
+- **OS:** Windows 10 / Windows 11 (64-bit)
+- **RAM:** 4 GB minimum (8 GB recommended for 4K/8K merging)
+- **Storage:** ~500 MB for bundled binaries and temporary cache
+- **Python (Source only):** Python 3.10+
+
+---
+
+## 📱 Looking for Android?
+
+Media Downloader is also available as a **native Android app** built with **Kotlin, Jetpack Compose, WorkManager, Room, `youtubedl-android`, and `FFmpegKit`** — featuring Share-to-Download, background downloads, video & audio trimming, and automatic cloud APK builds via GitHub Actions.
+
+👉 Check out the **[Android Repository](https://github.com/yashpalsinghsarangdevot/Media-Dowmloader-Yash-Android)**!
+
+---
 
 ## 👤 Author & Support
 
 <p align="left">
   <a href="https://github.com/yashpalsinghsarangdevot" target="_blank">
-    <img src="./assets/github.png" width="30" alt="GitHub"> <b>GitHub</b>
+    <img src="./assets/github.png" width="26" align="center" alt="GitHub" /> <strong>GitHub</strong>
   </a>
-  &nbsp;&nbsp;&nbsp;
+  &nbsp;&nbsp;&nbsp;&nbsp;
   <a href="https://instagram.com/yashhpalsingh_sarangdevot" target="_blank">
-    <img src="./assets/instagram.webp" width="30" alt="Instagram"> <b>Instagram</b>
+    <img src="./assets/instagram.png" width="26" align="center" alt="Instagram" /> <strong>Instagram</strong>
   </a>
 </p>
 
-**Developed with ❤️ by Yashpal Singh Sarangdevot**
+**Crafted with ❤️ by Yashpal Singh Sarangdevot**
 
 ---
 
-## ⚖️ License & Ethics
-
-This software is provided for educational and personal archival purposes. Users are responsible for complying with the Terms of Service of the platforms they interact with. Please support content creators by consuming their work through official channels.
+> **Disclaimer:** This software is intended for personal archival and educational use. Please respect copyright laws and the Terms of Service of the platforms you access.
