@@ -14,12 +14,12 @@ def resource_path(relative_path):
     return os.path.join(base_path, relative_path)
 
 from PyQt6.QtWidgets import (
-    QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QFrame, 
+    QApplication, QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QFrame, 
     QPushButton, QStackedWidget, QLabel, QLineEdit, QComboBox,
     QProgressBar, QScrollArea, QFileDialog, QMessageBox, QTableWidget,
-    QTableWidgetItem, QCheckBox, QHeaderView
+    QTableWidgetItem, QCheckBox, QHeaderView, QTimeEdit
 )
-from PyQt6.QtCore import Qt, pyqtSlot
+from PyQt6.QtCore import Qt, pyqtSlot, QTime
 from PyQt6.QtGui import QPixmap, QImage, QIcon, QColor
 from gui_styles import get_main_stylesheet
 from core_engine import DownloadThread, InfoFetcherThread
@@ -27,7 +27,7 @@ from core_engine import DownloadThread, InfoFetcherThread
 class MediaDownloaderApp(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Media Downloader by Yash v2.0")
+        self.setWindowTitle("Media Downloader by Yash v2.1")
         
         logo_path = resource_path("assets/logo.png")
         if os.path.exists(logo_path):
@@ -170,11 +170,19 @@ class MediaDownloaderApp(QMainWindow):
         url_h_layout = QHBoxLayout()
         self.url_input = QLineEdit()
         self.url_input.setPlaceholderText("Paste link here...")
+        paste_btn = QPushButton("Paste")
+        paste_btn.setFixedWidth(70)
+        paste_btn.clicked.connect(lambda: self.url_input.setText(QApplication.clipboard().text().strip()))
+        clear_url_btn = QPushButton("Clear")
+        clear_url_btn.setFixedWidth(65)
+        clear_url_btn.clicked.connect(self.url_input.clear)
         self.analyze_btn = QPushButton("ANALYZE LINK")
         self.analyze_btn.setObjectName("ActionBtn")
         self.analyze_btn.setFixedWidth(150)
         self.analyze_btn.clicked.connect(self.fetch_metadata)
         url_h_layout.addWidget(self.url_input)
+        url_h_layout.addWidget(paste_btn)
+        url_h_layout.addWidget(clear_url_btn)
         url_h_layout.addWidget(self.analyze_btn)
         layout.addLayout(url_h_layout)
 
@@ -209,12 +217,23 @@ class MediaDownloaderApp(QMainWindow):
         layout.addLayout(meta_layout)
 
         trim_layout = QHBoxLayout()
-        self.trim_checkbox = QCheckBox("Enable Trimming")
-        self.start_time_input = QLineEdit(); self.start_time_input.setPlaceholderText("Start HH:MM:SS")
-        self.end_time_input = QLineEdit(); self.end_time_input.setPlaceholderText("End HH:MM:SS")
+        self.trim_checkbox = QCheckBox("Fast Trim (downloads only selected clip)")
+        start_lbl = QLabel("Start:")
+        self.start_time_input = QTimeEdit(QTime(0, 0, 0))
+        self.start_time_input.setDisplayFormat("HH:mm:ss")
+        self.start_time_input.setFixedWidth(110)
+        end_lbl = QLabel("End:")
+        self.end_time_input = QTimeEdit(QTime(0, 0, 0))
+        self.end_time_input.setDisplayFormat("HH:mm:ss")
+        self.end_time_input.setFixedWidth(110)
         trim_layout.addWidget(self.trim_checkbox)
+        trim_layout.addSpacing(12)
+        trim_layout.addWidget(start_lbl)
         trim_layout.addWidget(self.start_time_input)
+        trim_layout.addSpacing(8)
+        trim_layout.addWidget(end_lbl)
         trim_layout.addWidget(self.end_time_input)
+        trim_layout.addStretch()
         layout.addLayout(trim_layout)
 
         dir_layout = QHBoxLayout()
@@ -315,7 +334,7 @@ class MediaDownloaderApp(QMainWindow):
         
         manual_text = (
             "<h1 style='color: #00adb5; text-align: center;'>Media Downloader by Yash</h1>"
-            "<p style='color: #aaaaaa; text-align: center; font-style: italic;'>Version 1.0 (2026 Edition)</p>"
+            "<p style='color: #aaaaaa; text-align: center; font-style: italic;'>Version 2.1 (2026 Edition)</p>"
             "<hr style='border: 0; border-top: 1px solid #333; margin: 20px 0;'>"
             
             "<h3 style='color: #00adb5; margin-top: 0;'>🚀 1. Link Analysis</h3>"
@@ -368,8 +387,9 @@ class MediaDownloaderApp(QMainWindow):
     def on_metadata_fetched(self, d):
         self.analyze_btn.setEnabled(True); self.analyze_btn.setText("ANALYZE LINK")
         self.title_input.setText(d['title'])
-        self.start_time_input.setText("00:00:00")
-        self.end_time_input.setText(d['duration_str'])
+        self.start_time_input.setTime(QTime(0, 0, 0))
+        end_qtime = QTime.fromString(d.get('duration_str', '00:00:00'), "HH:mm:ss")
+        self.end_time_input.setTime(end_qtime if end_qtime.isValid() else QTime(0, 0, 0))
         self.current_video_formats = d.get('video_formats', []); self.current_audio_formats = d.get('audio_formats', [])
         self.update_quality_options()
         if d.get('thumbnail_data'):
@@ -391,21 +411,48 @@ class MediaDownloaderApp(QMainWindow):
         u = self.url_input.text().strip()
         if not u: return
         self.current_task = {
-            'url': u, 'save_path': self.dir_input.text(), 'title': self.title_input.text().strip(),
+            'url': u, 'save_path': self.dir_input.text(), 'title': self.title_input.text().strip() or 'video',
             'category': self.category_combo.currentText(), 'trim_enabled': self.trim_checkbox.isChecked(),
-            'start_time': self.start_time_input.text(), 'end_time': self.end_time_input.text(),
-            'format_id': self.quality_combo.currentData()
+            'start_time': self.start_time_input.time().toString("HH:mm:ss"),
+            'end_time': self.end_time_input.time().toString("HH:mm:ss"),
+            'format_id': self.quality_combo.currentData(),
+            'download_thumbnail': self.thumb_download_checkbox.isChecked()
         }
-        self.run_btn.setEnabled(False); self.progress_bar.setVisible(True)
-        self.current_worker = DownloadThread(self.current_task)
+        try:
+            speed_kb = int(self.speed_input.text().strip() or 0)
+        except ValueError:
+            speed_kb = 0
+        speed_bytes = speed_kb * 1024 if speed_kb > 0 else None
+
+        self.run_btn.setEnabled(False)
+        self.progress_bar.setRange(0, 0)
+        self.progress_bar.setVisible(True)
+        self.status_label.setText("<font color='#00adb5'>Connecting...</font>")
+        self.current_worker = DownloadThread(
+            self.current_task,
+            speed_limit=speed_bytes,
+            playlist_mode=self.playlist_checkbox.isChecked()
+        )
         self.current_worker.progress_signal.connect(self.update_progress)
         self.current_worker.finished_signal.connect(self.on_download_finished)
         self.current_worker.start()
 
     @pyqtSlot(dict)
     def update_progress(self, d):
-        self.progress_bar.setValue(int(d['percent']))
-        self.status_label.setText(f"<font color='white'>Speed: {d['speed']} | ETA: {d['eta']}</font>")
+        percent = d.get('percent', -1)
+        stage = d.get('stage', 'Downloading...')
+        if percent < 0:
+            self.progress_bar.setRange(0, 0)
+        else:
+            if self.progress_bar.maximum() == 0:
+                self.progress_bar.setRange(0, 100)
+            self.progress_bar.setValue(int(percent))
+        parts = [stage]
+        if d.get('speed'):
+            parts.append(f"Speed: {d['speed']}")
+        if d.get('eta'):
+            parts.append(f"ETA: {d['eta']}")
+        self.status_label.setText(f"<font color='white'>{'  |  '.join(parts)}</font>")
 
     @pyqtSlot(bool, str)
     def on_download_finished(self, s, msg):
@@ -498,9 +545,10 @@ class MediaDownloaderApp(QMainWindow):
             'category': self.category_combo.currentText(),
             'format_id': self.quality_combo.currentData(),
             'trim_enabled': self.trim_checkbox.isChecked(),
-            'start_time': self.start_time_input.text(),
-            'end_time': self.end_time_input.text(),
+            'start_time': self.start_time_input.time().toString("HH:mm:ss"),
+            'end_time': self.end_time_input.time().toString("HH:mm:ss"),
             'save_path': self.dir_input.text(),
+            'download_thumbnail': self.thumb_download_checkbox.isChecked(),
         })
         QMessageBox.information(self, "Added to Queue", f"Added to queue. Total items: {len(self.download_queue)}")
 
@@ -527,15 +575,23 @@ class MediaDownloaderApp(QMainWindow):
         self.title_input.setText(task['title'])
         self.category_combo.setCurrentText(task['category'])
         self.dir_input.setText(task['save_path'])
-        self.start_time_input.setText(task['start_time'])
-        self.end_time_input.setText(task['end_time'])
+        st = QTime.fromString(task['start_time'], "HH:mm:ss")
+        et = QTime.fromString(task['end_time'], "HH:mm:ss")
+        self.start_time_input.setTime(st if st.isValid() else QTime(0, 0, 0))
+        self.end_time_input.setTime(et if et.isValid() else QTime(0, 0, 0))
         self.trim_checkbox.setChecked(task['trim_enabled'])
         
         # Apply speed limit
-        speed_kb = int(self.speed_input.text() or 0)
+        try:
+            speed_kb = int(self.speed_input.text().strip() or 0)
+        except ValueError:
+            speed_kb = 0
         speed_bytes = speed_kb * 1024 if speed_kb > 0 else None
         
-        self.run_btn.setEnabled(False); self.progress_bar.setVisible(True)
+        self.run_btn.setEnabled(False)
+        self.progress_bar.setRange(0, 0)
+        self.progress_bar.setVisible(True)
+        self.status_label.setText("<font color='#00adb5'>Connecting...</font>")
         self.current_worker = DownloadThread(task, speed_limit=speed_bytes, playlist_mode=self.playlist_checkbox.isChecked())
         self.current_worker.progress_signal.connect(self.update_progress)
         self.current_worker.finished_signal.connect(self.on_queue_download_finished)

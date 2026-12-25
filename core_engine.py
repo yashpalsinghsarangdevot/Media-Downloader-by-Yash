@@ -3,9 +3,26 @@ import os
 import re
 import time
 import random
+import ctypes
 from PyQt6.QtCore import QThread, pyqtSignal
 import yt_dlp
 import urllib.request
+
+ANSI_RE = re.compile(r'\x1b\[[0-9;]*m')
+
+def _strip_ansi(s):
+    return ANSI_RE.sub('', str(s or '')).strip()
+
+def _set_windows_awake(keep_awake: bool):
+    """Prevent Windows sleep/screen timeout while downloading, restore when done."""
+    if os.name != 'nt':
+        return
+    try:
+        # ES_CONTINUOUS = 0x80000000, ES_SYSTEM_REQUIRED = 0x00000001, ES_DISPLAY_REQUIRED = 0x00000002
+        flags = 0x80000003 if keep_awake else 0x80000000
+        ctypes.windll.kernel32.SetThreadExecutionState(flags)
+    except Exception:
+        pass
 
 # Default project root - will be overridden when thread is created
 DEFAULT_PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -100,11 +117,13 @@ class DownloadThread(QThread):
         self.end_time = task_data.get('end_time', '00:00:00')
         self.cookiefile = task_data.get('cookiefile', None)
         self.format_id = task_data.get('format_id')
+        self.download_thumbnail = task_data.get('download_thumbnail', False)
 
     def sanitize_filename(self, title):
         return re.sub(r'[\\/*?:"<>|]', "", title)
 
     def run(self):
+        _set_windows_awake(True)
         try:
             # Use project_root passed from outside, fallback to default
             project_root = self.project_root if self.project_root else DEFAULT_PROJECT_ROOT
@@ -155,6 +174,8 @@ class DownloadThread(QThread):
             })
             if self.cookiefile:
                 ydl_opts['cookiefile'] = self.cookiefile
+            if self.download_thumbnail:
+                ydl_opts['writethumbnail'] = True
 
             if "Audio Only" in self.category:
                 ext = "mp3"
@@ -177,20 +198,47 @@ class DownloadThread(QThread):
                     self.finished_signal.emit(False, "End time must be greater than start time for trimming.")
                     return
 
+            self.progress_signal.emit({'percent': -1, 'speed': '', 'eta': '', 'stage': 'Connecting...', 'title': self.title})
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 ydl.download([self.url])
 
             self.finished_signal.emit(True, "Download completed successfully.")
         except Exception as e:
             self.finished_signal.emit(False, get_error_message(e))
+        finally:
+            _set_windows_awake(False)
 
     def _progress_hook(self, d):
-        if d['status'] == 'downloading':
-            p = d.get('_percent_str', '0%').replace('%','')
-            try: percent = float(p)
-            except: percent = 0.0
-            status_data = {'percent': percent, 'speed': d.get('_speed_str', '0B/s'), 'eta': d.get('_eta_str', '00:00'), 'title': self.title}
-            self.progress_signal.emit(status_data)
+        status = d.get('status')
+        if status == 'downloading':
+            downloaded = d.get('downloaded_bytes') or 0
+            total = d.get('total_bytes') or d.get('total_bytes_estimate') or 0
+            if total > 0:
+                percent = max(0.0, min(100.0, (downloaded / total) * 100.0))
+            else:
+                p_str = _strip_ansi(d.get('_percent_str', '')).replace('%', '').strip()
+                try:
+                    percent = float(p_str)
+                except Exception:
+                    percent = -1.0
+            speed = _strip_ansi(d.get('_speed_str', ''))
+            eta = _strip_ansi(d.get('_eta_str', ''))
+            stage = 'Fast Trimming...' if self.trim_enabled else 'Downloading...'
+            self.progress_signal.emit({
+                'percent': percent,
+                'speed': speed if speed and speed != 'Unknown B/s' else '',
+                'eta': eta if eta and eta != 'Unknown' else '',
+                'stage': stage,
+                'title': self.title
+            })
+        elif status == 'finished':
+            self.progress_signal.emit({
+                'percent': -1,
+                'speed': '',
+                'eta': '',
+                'stage': 'Merging / Processing...',
+                'title': self.title
+            })
 
     def _get_format_string(self):
         mapping = {
@@ -212,11 +260,14 @@ class InfoFetcherThread(QThread):
         self.project_root = project_root
 
     def run(self):
+        _set_windows_awake(True)
         try:
             project_root = self.project_root if self.project_root else DEFAULT_PROJECT_ROOT
             ydl_opts = get_standard_ydl_opts(project_root)
             if self.cookiefile:
                 ydl_opts['cookiefile'] = self.cookiefile
+            if self.download_thumbnail:
+                ydl_opts['writethumbnail'] = True
 
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(self.url, download=False)
