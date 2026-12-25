@@ -46,6 +46,12 @@ class MediaDownloaderApp(QMainWindow):
         self.history_file = os.path.join(os.path.expanduser("~"), ".media_downloader_history_v2.json")
         self.download_history = []
 
+        # New features
+        self.speed_limit_kb = 0  # 0 = unlimited
+        self.is_dark_theme = True
+        self.download_queue = []  # Batch download queue
+        self.is_processing_queue = False
+
         self.init_ui()
         self.load_history()
 
@@ -133,6 +139,20 @@ class MediaDownloaderApp(QMainWindow):
         greeting_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         greeting_label.setStyleSheet("color: #666; font-size: 10px; margin-bottom: 15px; padding: 0 10px; font-style: italic;")
         sidebar_layout.addWidget(greeting_label)
+
+        # Update Check Button (new feature)
+        update_btn = QPushButton("Check for Updates")
+        update_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        update_btn.setStyleSheet("color: #00adb5; border: 1px solid #00adb5; border-radius: 3px; font-size: 11px; margin: 5px 10px; padding: 5px;")
+        update_btn.clicked.connect(self.check_updates)
+        sidebar_layout.addWidget(update_btn)
+
+        # Theme Toggle Button (new feature)
+        self.theme_btn = QPushButton("Dark Mode")
+        self.theme_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.theme_btn.setStyleSheet("color: #ffffff; border: 1px solid #444; border-radius: 3px; font-size: 11px; margin: 5px 10px; padding: 5px;")
+        self.theme_btn.clicked.connect(self.toggle_theme)
+        sidebar_layout.addWidget(self.theme_btn)
 
         main_layout.addWidget(self.sidebar)
 
@@ -229,6 +249,34 @@ class MediaDownloaderApp(QMainWindow):
         self.status_label = QLabel("Ready...")
         self.status_label.setStyleSheet("color: #ffffff;")
         layout.addWidget(self.status_label)
+
+        # Download speed limit (new feature)
+        speed_layout = QHBoxLayout()
+        speed_label = QLabel("Speed Limit (KB/s, 0=unlimited):")
+        speed_label.setStyleSheet("color: #ffffff;")
+        speed_layout.addWidget(speed_label)
+        self.speed_input = QLineEdit("0")
+        self.speed_input.setFixedWidth(80)
+        speed_layout.addWidget(self.speed_input)
+        layout.addLayout(speed_layout)
+
+        # Batch download queue (new feature)
+        queue_layout = QHBoxLayout()
+        self.queue_btn = QPushButton("Add to Queue")
+        self.queue_btn.clicked.connect(self.add_to_queue)
+        queue_layout.addWidget(self.queue_btn)
+        self.process_queue_btn = QPushButton("Process Queue")
+        self.process_queue_btn.clicked.connect(self.process_queue)
+        queue_layout.addWidget(self.process_queue_btn)
+        layout.addLayout(queue_layout)
+
+        # Playlist mode toggle (new feature)
+        self.playlist_checkbox = QCheckBox("Playlist Mode (download entire playlist)")
+        layout.addWidget(self.playlist_checkbox)
+
+        # Thumbnail download (new feature)
+        self.thumb_download_checkbox = QCheckBox("Download Thumbnail")
+        layout.addWidget(self.thumb_download_checkbox)
 
         layout.addStretch()
         self.run_btn = QPushButton("DOWNLOAD NOW")
@@ -373,7 +421,48 @@ class MediaDownloaderApp(QMainWindow):
         self.run_btn.setEnabled(True); self.progress_bar.setVisible(False)
         status = "Finished" if s else "Failed"
         self.add_to_history(self.current_task['title'], self.current_task['category'], status, self.current_task['save_path'], self.current_task['url'])
-        QMessageBox.information(self, "Result", msg)
+        # Better error recovery: show retry option on failure
+        if not s:
+            reply = QMessageBox.question(self, "Download Failed",
+                f"{msg}\n\nWould you like to retry this download?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+            if reply == QMessageBox.StandardButton.Yes:
+                self.retry_download(self.current_task['url'])
+        else:
+            QMessageBox.information(self, "Result", msg)
+
+    def check_updates(self):
+        """Manually check for yt-dlp updates."""
+        try:
+            from update_yt_dlp import check_and_upgrade_if_needed
+            result = check_and_upgrade_if_needed(autoupdate=True)
+            QMessageBox.information(self, "Update Check", result["message"])
+        except Exception as e:
+            QMessageBox.warning(self, "Update Error", f"Could not check for updates: {e}")
+
+    def toggle_theme(self):
+        """Toggle between dark and light themes."""
+        self.is_dark_theme = not self.is_dark_theme
+        if self.is_dark_theme:
+            self.setStyleSheet(get_main_stylesheet())
+            self.theme_btn.setText("Dark Mode")
+        else:
+            light_style = """
+            QWidget { background: #f5f5f5; color: #333; }
+            QMainWindow { background: #ffffff; }
+            QFrame#Sidebar { background: #e0e0e0; border-right: 1px solid #ccc; }
+            QLabel { color: #333; }
+            QLineEdit { background: #ffffff; color: #333; border: 1px solid #ccc; }
+            QComboBox { background: #ffffff; color: #333; border: 1px solid #ccc; }
+            QPushButton { background: #00adb5; color: white; border: none; padding: 8px; }
+            QPushButton:hover { background: #008c95; }
+            QTableWidget { background: #ffffff; color: #333; gridline-color: #ccc; }
+            QHeaderView::section { background: #e0e0e0; color: #333; }
+            QProgressBar { border: 1px solid #ccc; background: #f0f0f0; }
+            QProgressBar::chunk { background: #00adb5; }
+            """
+            self.setStyleSheet(light_style)
+            self.theme_btn.setText("Light Mode")
 
     def add_to_history(self, t, c, s, p, u):
         self.download_history.append({'title': t, 'category': c, 'status': s, 'path': p, 'url': u})
@@ -403,3 +492,85 @@ class MediaDownloaderApp(QMainWindow):
             with open(self.history_file, 'w') as f: json.dump(self.download_history, f)
         except: pass
     def clear_history(self): self.download_history = []; self.save_history(); self.refresh_history_table()
+
+    # === NEW FEATURES ===
+    
+    def add_to_queue(self):
+        """Add current URL to download queue for batch processing."""
+        u = self.url_input.text().strip()
+        if not u:
+            QMessageBox.warning(self, "Empty URL", "Please paste a URL first.")
+            return
+        self.download_queue.append({
+            'url': u,
+            'title': self.title_input.text().strip() or 'video',
+            'category': self.category_combo.currentText(),
+            'format_id': self.quality_combo.currentData(),
+            'trim_enabled': self.trim_checkbox.isChecked(),
+            'start_time': self.start_time_input.text(),
+            'end_time': self.end_time_input.text(),
+            'save_path': self.dir_input.text(),
+        })
+        QMessageBox.information(self, "Added to Queue", f"Added to queue. Total items: {len(self.download_queue)}")
+
+    def process_queue(self):
+        """Process all items in the download queue sequentially."""
+        if not self.download_queue:
+            QMessageBox.information(self, "Empty Queue", "No items in queue. Add items first.")
+            return
+        if self.is_processing_queue:
+            QMessageBox.information(self, "Already Processing", "Queue is already being processed.")
+            return
+        self.is_processing_queue = True
+        self.process_next_in_queue()
+
+    def process_next_in_queue(self):
+        """Process the next item in the queue."""
+        if not self.download_queue:
+            self.is_processing_queue = False
+            QMessageBox.information(self, "Queue Complete", "All queued downloads finished!")
+            return
+        task = self.download_queue.pop(0)
+        self.current_task = task
+        self.url_input.setText(task['url'])
+        self.title_input.setText(task['title'])
+        self.category_combo.setCurrentText(task['category'])
+        self.dir_input.setText(task['save_path'])
+        self.start_time_input.setText(task['start_time'])
+        self.end_time_input.setText(task['end_time'])
+        self.trim_checkbox.setChecked(task['trim_enabled'])
+        
+        # Apply speed limit
+        speed_kb = int(self.speed_input.text() or 0)
+        speed_bytes = speed_kb * 1024 if speed_kb > 0 else None
+        
+        self.run_btn.setEnabled(False); self.progress_bar.setVisible(True)
+        self.current_worker = DownloadThread(task, speed_limit=speed_bytes, playlist_mode=self.playlist_checkbox.isChecked())
+        self.current_worker.progress_signal.connect(self.update_progress)
+        self.current_worker.finished_signal.connect(self.on_queue_download_finished)
+        self.current_worker.start()
+
+    def on_queue_download_finished(self, s, msg):
+        self.run_btn.setEnabled(True); self.progress_bar.setVisible(False)
+        status = "Finished" if s else "Failed"
+        self.add_to_history(self.current_task['title'], self.current_task['category'], status, self.current_task['save_path'], self.current_task['url'])
+        # Process next item
+        self.process_next_in_queue()
+
+    def keyPressEvent(self, event):
+        """Keyboard shortcuts."""
+        from PyQt6.QtCore import Qt
+        if event.modifiers() == Qt.KeyboardModifier.ControlModifier:
+            if event.key() == Qt.Key.Key_V:
+                # Ctrl+V: paste URL from clipboard
+                clipboard = QApplication.clipboard()
+                text = clipboard.text()
+                if text:
+                    self.url_input.setText(text.strip())
+            elif event.key() == Qt.Key.Key_Return or event.key() == Qt.Key.Key_Enter:
+                # Ctrl+Enter: analyze link
+                self.fetch_metadata()
+            elif event.key() == Qt.Key.Key_D:
+                # Ctrl+D: download now
+                self.start_download()
+        super().keyPressEvent(event)

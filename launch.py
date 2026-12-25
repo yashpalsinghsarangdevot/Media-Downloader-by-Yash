@@ -5,6 +5,18 @@ import os
 from PyQt6.QtWidgets import QApplication
 from app_interface import MediaDownloaderApp
 
+# Auto-update yt-dlp if a newer version is available
+try:
+    from update_yt_dlp import check_and_upgrade_if_needed
+    # Check and auto-upgrade yt-dlp if needed (runs at every app launch)
+    check_and_upgrade_if_needed(autoupdate=True)
+except ImportError:
+    # update_yt_dlp.py not found (e.g., source distribution without the module)
+    pass
+except Exception as e:
+    # Log but don't prevent app from starting
+    print(f"Update check skipped: {e}")
+
 def setup_environment():
     """
     Hard-coded os.environ["PATH"] injection at boot to force-append 
