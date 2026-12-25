@@ -115,6 +115,18 @@ class DownloadThread(QThread):
                 self.finished_signal.emit(False, f"Save path does not exist: {self.save_path}")
                 return
 
+            # Check if URL is Spotify
+            if "spotify.com" in self.url:
+                import subprocess
+                cmd = ["spotdl", self.url, "--output", self.save_path]
+                self.progress_signal.emit({'percent': 50, 'speed': 'Spotify Sync', 'eta': '00:00', 'title': self.title})
+                res = subprocess.run(cmd, capture_output=True, text=True)
+                if res.returncode == 0:
+                    self.finished_signal.emit(True, "Spotify download completed successfully.")
+                else:
+                    self.finished_signal.emit(False, f"Spotify error: {res.stderr[:200] or res.stdout[:200]}")
+                return
+
             base_name = self.sanitize_filename(self.title)
             final_name = base_name
             counter = 1
