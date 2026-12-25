@@ -104,26 +104,7 @@ class MediaDownloaderApp(QMainWindow):
         self.nav_buttons[0].setChecked(True)
         sidebar_layout.addStretch()
 
-        gh_btn = QPushButton(" GitHub")
-        gh_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        gh_path = resource_path("assets/github.png")
-        if os.path.exists(gh_path):
-            gh_btn.setIcon(QIcon(gh_path))
-        gh_btn.setStyleSheet("background: #24292e; color: white; border-radius: 3px; font-size: 10px; padding: 5px;")
-        gh_btn.clicked.connect(lambda: os.startfile("https://github.com/yashpalsinghsarangdevot"))
-
-        insta_btn = QPushButton(" Instagram")
-        insta_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        insta_path = resource_path("assets/instagram.webp")
-        if os.path.exists(insta_path):
-            insta_btn.setIcon(QIcon(insta_path))
-        insta_btn.setStyleSheet("background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #f09433, stop:0.25 #e6683c, stop:0.5 #dc2743, stop:0.75 #cc2366, stop:1 #bc1888); color: white; border-radius: 3px; font-size: 10px; padding: 5px;")
-        insta_btn.clicked.connect(lambda: os.startfile("https://instagram.com/yashhpalsingh_sarangdevot"))
-        
-        social_layout = QHBoxLayout()
-        social_layout.addWidget(gh_btn)
-        social_layout.addWidget(insta_btn)
-        sidebar_layout.addLayout(social_layout)
+        # Social buttons removed per user request for cleaner UI
 
         # Support Button Restored
         support_btn = QPushButton("☕ Support My Work")
