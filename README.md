@@ -2,80 +2,89 @@
 
   <img src="./assets/logo.png" width="160" alt="Media Downloader by Yash Logo" />
 
-  <h1>🎬 Media Downloader by Yash (PC)</h1>
+  <h1>🎬 Media Downloader by Yash</h1>
 
   <p>
-    <strong>Ultra-HD 4K/8K Video, 320kbps Audio & Spotify Downloader for Windows</strong><br />
-    Powered by a self-updating <code>yt-dlp</code> engine, <code>FFmpeg</code>, <code>Deno</code>, and <code>spotDL</code>.
+    <strong>Free, Fast 4K/8K Video, 320kbps MP3 & Spotify Downloader for Windows</strong><br />
+    No ads. No watermarks. No quality limits. Always up to date.
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows" />
-    <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
-    <img src="https://img.shields.io/badge/UI-PyQt6-41CD52?style=for-the-badge&logo=qt&logoColor=white" alt="PyQt6" />
-    <img src="https://img.shields.io/badge/Engine-yt--dlp%20%2B%20FFmpeg-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="yt-dlp + FFmpeg" />
-    <img src="https://img.shields.io/badge/Spotify-spotDL-1DB954?style=for-the-badge&logo=spotify&logoColor=white" alt="Spotify" />
-    <img src="https://img.shields.io/badge/Auto--Update-Enabled-00ADB5?style=for-the-badge" alt="Auto Update" />
+    <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10/11" />
+    <img src="https://img.shields.io/badge/Video-4K%20%2F%208K%20Ultra--HD-FF0000?style=for-the-badge" alt="4K/8K Video" />
+    <img src="https://img.shields.io/badge/Audio-320kbps%20MP3-00ADB5?style=for-the-badge" alt="320kbps MP3" />
+    <img src="https://img.shields.io/badge/Spotify-Tracks%20%26%20Playlists-1DB954?style=for-the-badge&logo=spotify&logoColor=white" alt="Spotify Support" />
+    <img src="https://img.shields.io/badge/Auto--Update-Built--In-41CD52?style=for-the-badge" alt="Auto Update" />
   </p>
 
   <p>
-    <a href="#-key-features">Features</a> •
-    <a href="#-ui-preview">Preview</a> •
-    <a href="#-download--install">Download</a> •
-    <a href="#-auto-update-engine">Auto-Update</a> •
+    <a href="#-download">Download</a> •
+    <a href="#-features">Features</a> •
+    <a href="#-how-to-use">How to Use</a> •
+    <a href="#-supported-sites">Supported Sites</a> •
     <a href="#-keyboard-shortcuts">Shortcuts</a> •
-    <a href="#-looking-for-android">Android App</a>
+    <a href="#-android-app">Android App</a>
   </p>
 
 </div>
 
 ---
 
-## 📸 UI Preview
+## 📸 Preview
 
 <p align="center">
-  <img src="./assets/gui_preview.png" width="820" alt="Media Downloader PC Interface" />
+  <img src="./assets/gui_preview.png" width="820" alt="Media Downloader UI Preview" />
 </p>
 
 ---
 
-## ✨ Key Features
+## 📥 Download
 
-| Feature | Description |
-| :--- | :--- |
-| 🔄 **Self-Updating Core** | Automatically checks & updates `yt-dlp` on every launch — works in **both Python and standalone `.exe`** mode so YouTube changes never break the app. |
-| 🎥 **4K / 8K Ultra-HD Video** | No resolution caps. Extracts 2160p/4K, 1440p, 1080p60, and Video-Only streams with lossless FFmpeg merging. |
-| 🎧 **320kbps Studio Audio** | Extracts crystal-clear MP3 audio at up to 320kbps with automatic metadata. |
-| 🎵 **Spotify Tracks & Playlists** | Paste any Spotify track, album, or playlist link — powered by `spotDL` with cover art, artist tags, and synced lyrics. |
-| 📋 **Playlist & Batch Queue** | Toggle **Playlist Mode** to grab entire playlists, or use **Add to Queue → Process Queue** to batch-download multiple links sequentially. |
-| ✂️ **Precision Trimming** | Download only the exact clip you want using `HH:MM:SS` start/end timestamps with keyframe-accurate FFmpeg cutting. |
-| 🖼️ **Thumbnail Saver** | Optionally save the full-resolution video thumbnail alongside your download. |
-| ⚡ **Speed Limiter & Sharding** | Multi-threaded fragment downloading with an optional KB/s speed cap to keep your connection smooth. |
-| 🔁 **Smart Error Recovery** | Persistent download history with one-click retry dialogs if a network drop interrupts a download. |
-| 🎨 **Dark & Light Themes** | Instant one-click theme switching built right into the sidebar. |
+No installation or Python required — just download and run!
+
+1. Go to the **[Latest Release](https://github.com/yashpalsinghsarangdevot/Media-Downloader-by-Yash/releases/latest)** page.
+2. Download **`Media Downloader by Yash.exe`**.
+3. Double-click to open and start downloading immediately.
+
+> **Windows SmartScreen Note:** Because this is an independent free app, Windows Defender SmartScreen may show a warning on first launch. Click **More info → Run anyway**.
 
 ---
 
-## 🌐 Supported Platforms (1,000+ Sites)
+## ✨ Features
 
-| Category | Supported Platforms |
+| Feature | What It Does |
+| :--- | :--- |
+| 🎥 **4K & 8K Ultra-HD Video** | Download videos in full original quality (2160p/4K, 1440p, 1080p60, etc.) with sound or video-only. |
+| 🎧 **320kbps High-Quality Audio** | Extract crisp MP3 music files at up to 320kbps. |
+| 🎵 **Spotify Support** | Paste any Spotify **track, album, or playlist** link to download songs with cover art, artist tags, and lyrics. |
+| 📋 **Playlists & Batch Queue** | Enable **Playlist Mode** to grab an entire playlist, or add multiple links to the **Queue** and download them all automatically. |
+| ✂️ **Precision Trimming** | Need only a clip? Enable **Trimming** and enter Start & End times (`HH:MM:SS`) to download just that segment. |
+| 🖼️ **Thumbnail Saver** | Check **Download Thumbnail** to save the full-res cover image alongside your video. |
+| 🚦 **Speed Limiter** | Set a custom KB/s speed limit if you want to save bandwidth while browsing or gaming. |
+| 🔄 **Always Working (Auto-Update)** | Automatically updates its download engine in the background whenever YouTube or social sites change — plus a one-click **Check for Updates** button in the sidebar. |
+| 🔁 **History & One-Click Retry** | All past downloads are saved in **Finished Clips** so you can reload or retry any link with a single click. |
+| 🎨 **Dark & Light Mode** | Switch between Dark and Light themes anytime from the sidebar. |
+
+---
+
+## 🚀 How to Use
+
+1. **Paste a Link:** Copy any video, audio, or Spotify URL and paste it into the link box (`Ctrl + V`).
+2. **Analyze:** Click **ANALYZE LINK** (`Ctrl + Enter`) to load the thumbnail, title, and available qualities.
+3. **Pick Format & Quality:** Choose **Video**, **Audio Only**, or **Video-Only**, then pick your preferred resolution/bitrate.
+4. **Optional Settings:** Turn on **Trimming**, **Playlist Mode**, **Download Thumbnail**, or set a **Speed Limit** if needed.
+5. **Download:** Pick your save folder and click **DOWNLOAD NOW** (`Ctrl + D`) — or click **Add to Queue** to batch multiple links.
+
+---
+
+## 🌐 Supported Sites (1,000+ Platforms)
+
+| Category | Platforms |
 | :--- | :--- |
 | **Video** | YouTube (Videos, Shorts, Playlists, 4K/8K), Vimeo, Dailymotion, BiliBili |
 | **Social Media** | Instagram (Reels, Posts, Stories), TikTok, Facebook, X (Twitter), Reddit, Pinterest, LinkedIn |
-| **Music & Audio** | **Spotify** (Tracks, Albums, Playlists), SoundCloud, Bandcamp, Mixcloud |
-| **Livestreams & Gaming** | Twitch (Clips & VODs), Kick |
-
----
-
-## 🔄 Auto-Update Engine
-
-YouTube and social platforms frequently change their encryption and JS challenge systems. **Media Downloader by Yash** solves this permanently:
-
-- **On every startup:** Silently checks for a newer `yt-dlp` release and updates automatically.
-- **Manual trigger:** Click **Check for Updates** in the sidebar anytime for an instant status check.
-- **Standalone `.exe` ready:** In compiled `.exe` mode, `update_yt_dlp.py` fetches the latest `yt-dlp.exe` directly from GitHub Releases, safely swaps it with automatic backup/rollback protection, and requires **zero user setup**.
-
-See [AUTO_UPDATE_GUIDE.md](./AUTO_UPDATE_GUIDE.md) for technical details.
+| **Music** | **Spotify** (Tracks, Albums, Playlists), SoundCloud, Bandcamp, Mixcloud |
+| **Gaming & Streams** | Twitch (Clips & VODs), Kick |
 
 ---
 
@@ -85,59 +94,36 @@ See [AUTO_UPDATE_GUIDE.md](./AUTO_UPDATE_GUIDE.md) for technical details.
 | :--- | :--- |
 | `Ctrl + V` | Paste URL from clipboard |
 | `Ctrl + Enter` | Analyze Link |
-| `Ctrl + D` | Start Download |
-
----
-
-## 📥 Download & Install
-
-### Option 1: Standalone Windows Executable (No Python Required)
-1. Go to the **[Releases](https://github.com/yashpalsinghsarangdevot/Media-Downloader-by-Yash/releases/latest)** page.
-2. Download `Media Downloader by Yash.exe`.
-3. Double-click and run — `FFmpeg`, `FFprobe`, `Deno`, and `yt-dlp` are all bundled inside.
-
-### Option 2: Run from Source (Developers)
-```bash
-# 1. Clone the repository
-git clone https://github.com/yashpalsinghsarangdevot/Media-Downloader-by-Yash.git
-cd "Media-Downloader-by-Yash"
-
-# 2. Install Python dependencies
-pip install PyQt6 yt-dlp spotdl pillow
-
-# 3. Ensure local binaries are in the project root
-#    ffmpeg.exe, ffprobe.exe, deno.exe, yt-dlp.exe
-
-# 4. Launch the app
-python launch.py
-```
-
-### Build Standalone `.exe`
-```bash
-pyinstaller "Media Downloader by Yash.spec"
-```
-The compiled executable will be generated in `dist/Media Downloader by Yash.exe`.
+| `Ctrl + D` | Download Now |
 
 ---
 
 ## 💻 System Requirements
 
-- **OS:** Windows 10 / Windows 11 (64-bit)
-- **RAM:** 4 GB minimum (8 GB recommended for 4K/8K merging)
-- **Storage:** ~500 MB for bundled binaries and temporary cache
-- **Python (Source only):** Python 3.10+
+- **OS:** Windows 10 or Windows 11 (64-bit)
+- **RAM:** 4 GB minimum (8 GB recommended for 4K videos)
+- **Free Space:** ~500 MB + space for your downloads
+- **Internet:** Active connection required
 
 ---
 
-## 📱 Looking for Android?
+## 📱 Android App
 
-Media Downloader is also available as a **native Android app** built with **Kotlin, Jetpack Compose, WorkManager, Room, `youtubedl-android`, and `FFmpegKit`** — featuring Share-to-Download, background downloads, video & audio trimming, and automatic cloud APK builds via GitHub Actions.
+Want Media Downloader on your phone? Get the native **Android version** with Share-to-Download and background downloading:
 
-👉 Check out the **[Android Repository](https://github.com/yashpalsinghsarangdevot/Media-Dowmloader-Yash-Android)**!
+👉 **[Download Media Downloader for Android](https://github.com/yashpalsinghsarangdevot/Media-Dowmloader-Yash-Android)**
 
 ---
 
-## 👤 Author & Support
+## ❓ Troubleshooting
+
+- **Download fails on a YouTube video?** Click **Check for Updates** in the sidebar to grab the latest engine update, then try again.
+- **Age-restricted / private video?** Some videos require being public or non-restricted to download.
+- **App blocked by Windows?** Click **More info → Run anyway** on the SmartScreen prompt.
+
+---
+
+## 👤 Creator & Support
 
 <p align="left">
   <a href="https://github.com/yashpalsinghsarangdevot" target="_blank">
@@ -149,8 +135,8 @@ Media Downloader is also available as a **native Android app** built with **Kotl
   </a>
 </p>
 
-**Crafted with ❤️ by Yashpal Singh Sarangdevot**
+**Made with ❤️ by Yashpal Singh Sarangdevot**
 
 ---
 
-> **Disclaimer:** This software is intended for personal archival and educational use. Please respect copyright laws and the Terms of Service of the platforms you access.
+> **Disclaimer:** Provided for personal archival and educational use only. Please respect copyright laws and the Terms of Service of the platforms you use.
