@@ -169,12 +169,9 @@ class DownloadThread(QThread):
                 start_val = parse_time_to_seconds(self.start_time)
                 end_val = parse_time_to_seconds(self.end_time)
                 if end_val > start_val:
-                    duration = end_val - start_val
-                    ydl_opts['external_downloader'] = 'ffmpeg'
-                    # Correct format for yt-dlp external_downloader_args
-                    ydl_opts['external_downloader_args'] = {
-                        'ffmpeg_i': ['-ss', str(start_val), '-t', str(duration)]
-                    }
+                    # Native yt-dlp section download: fetches ONLY the trimmed time range
+                    # instead of downloading the entire video first (saves bandwidth & time)
+                    ydl_opts['download_ranges'] = yt_dlp.utils.download_range_func(None, [(start_val, end_val)])
                     ydl_opts['force_keyframes_at_cuts'] = True
                 else:
                     self.finished_signal.emit(False, "End time must be greater than start time for trimming.")

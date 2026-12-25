@@ -2,7 +2,7 @@
 ; Builds a professional Windows Installer (Setup.exe)
 
 #define MyAppName "Media Downloader by Yash"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "2.0.0"
 #define MyAppPublisher "Yashpal Singh Sarangdevot"
 #define MyAppURL "https://github.com/yashpalsinghsarangdevot/Media-Downloader-by-Yash"
 #define MyAppExeName "Media Downloader by Yash.exe"

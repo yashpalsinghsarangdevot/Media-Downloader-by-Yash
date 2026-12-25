@@ -27,7 +27,7 @@ from core_engine import DownloadThread, InfoFetcherThread
 class MediaDownloaderApp(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Media Downloader by Yash")
+        self.setWindowTitle("Media Downloader by Yash v2.0")
         
         logo_path = resource_path("assets/logo.png")
         if os.path.exists(logo_path):
