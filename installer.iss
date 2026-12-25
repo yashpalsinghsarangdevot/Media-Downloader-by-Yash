@@ -25,7 +25,8 @@ OutputDir=installer_output
 OutputBaseFilename=Media-Downloader-by-Yash-Setup-v{#MyAppVersion}
 SetupIconFile=assets\logo.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
-Compression=lzma2/fast
+Compression=lzma2/ultra64
+LZMAUseSeparateProcess=yes
 SolidCompression=yes
 WizardStyle=modern
 
