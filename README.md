@@ -38,13 +38,14 @@
 
 ---
 
-## 📥 Download
+## 📥 Download & Install
 
-No installation or Python required — just download and run!
+No Python or extra tools required!
 
 1. Go to the **[Latest Release](https://github.com/yashpalsinghsarangdevot/Media-Downloader-by-Yash/releases/latest)** page.
-2. Download **`Media Downloader by Yash.exe`**.
-3. Double-click to open and start downloading immediately.
+2. Choose your preferred option:
+   - **Windows Installer (Recommended):** Download **`Media-Downloader-by-Yash-Setup-v1.0.0.exe`** → run the setup wizard to install it in Windows with Start Menu & Desktop shortcuts (and clean uninstall from Windows Settings).
+   - **Portable Version:** Download **`Media Downloader by Yash.exe`** → double-click and run without installing.
 
 > **Windows SmartScreen Note:** Because this is an independent free app, Windows Defender SmartScreen may show a warning on first launch. Click **More info → Run anyway**.
 
