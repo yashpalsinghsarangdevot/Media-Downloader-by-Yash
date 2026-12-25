@@ -333,23 +333,33 @@ class MediaDownloaderApp(QMainWindow):
         layout.addWidget(h_label)
         
         manual_text = (
-            "<h3 style='color: #00adb5; margin-top: 0;'>1. Link Analysis</h3>"
-            "<p style='color: #ffffff;'>Paste your link (YouTube, Instagram, etc.) into the <b>Media URL</b> box and click <b>ANALYZE LINK</b>. The app will fetch the thumbnail, duration, and available qualities.</p>"
+            "<h1 style='color: #00adb5; text-align: center;'>Media Downloader by Yash</h1>"
+            "<p style='color: #aaaaaa; text-align: center; font-style: italic;'>Version 1.0 (2026 Edition)</p>"
+            "<hr style='border: 0; border-top: 1px solid #333; margin: 20px 0;'>"
+            
+            "<h3 style='color: #00adb5; margin-top: 0;'>🚀 1. Link Analysis</h3>"
+            "<p style='color: #ffffff;'>Paste your link (YouTube, Instagram, Spotify, etc.) into the <b>Media URL</b> box and click <b>ANALYZE LINK</b>. The app will fetch the thumbnail, duration, and available qualities.</p>"
                 
-            "<h3 style='color: #00adb5;'>2. Quality & Type</h3>"
-            "<p style='color: #ffffff;'>Once analyzed, select your desired resolution (like <b>2160p/4K</b>) from the dropdown. Then, choose your category:<br>"
+            "<h3 style='color: #00adb5;'>🎸 2. Spotify Support</h3>"
+            "<p style='color: #ffffff;'>Simply paste any Spotify <b>Track</b> or <b>Playlist</b> link. The app will automatically sync metadata (album art, artist, lyrics) and download the audio in high quality.</p>"
+
+            "<h3 style='color: #00adb5;'>🎥 3. Quality & Type</h3>"
+            "<p style='color: #ffffff;'>Select your desired resolution (up to <b>4K/2160p</b>) or bitrate. Then choose a category:<br>"
             "&nbsp;&bull; <b>Video:</b> Full clip with sound.<br>"
             "&nbsp;&bull; <b>Audio Only:</b> Music as a high-quality MP3.<br>"
             "&nbsp;&bull; <b>Video-Only:</b> High-res visual without sound.</p>"
                 
-            "<h3 style='color: #00adb5;'>3. Precision Trimming</h3>"
-            "<p style='color: #ffffff;'>Check <b>Enable Trimming</b> if you only want a specific part. Enter the <b>Start</b> and <b>End</b> times in HH:MM:SS format (e.g., 00:01:30).</p>"
+            "<h3 style='color: #00adb5;'>✂️ 4. Precision Trimming</h3>"
+            "<p style='color: #ffffff;'>Check <b>Enable Trimming</b> to download a specific part. Enter the <b>Start</b> and <b>End</b> times in <b>HH:MM:SS</b> format (e.g., 00:01:30).</p>"
    
-            "<h3 style='color: #00adb5;'>4. Fast Extraction</h3>"
-            "<p style='color: #ffffff;'>Set your <b>Save Path</b> and click <b>DOWNLOAD NOW</b>. The progress bar and speed indicator will show live updates at the bottom of the analyzer page.</p>"
+            "<h3 style='color: #00adb5;'>⚡ 5. Fast Extraction & Queue</h3>"
+            "<p style='color: #ffffff;'>Set your <b>Save Path</b> and click <b>DOWNLOAD NOW</b>. Use <b>Add to Queue</b> to prepare multiple downloads and <b>Process Queue</b> to download them all at once.</p>"
                 
-            "<h3 style='color: #00adb5;'>5. Tracking History</h3>"
-            "<p style='color: #ffffff;'>Go to <b>Finished Clips</b> to view all past downloads. Hover over long names to see full details, or use the <b>Retry / Load</b> button to instantly reload a past link for a new download.</p>"
+            "<h3 style='color: #00adb5;'>📜 6. Tracking History</h3>"
+            "<p style='color: #ffffff;'>Go to <b>Finished Clips</b> to view all past downloads. Use the <b>Retry / Load</b> button to instantly reload a past link for a new download.</p>"
+
+            "<h3 style='color: #00adb5;'>🔄 7. Auto-Updates</h3>"
+            "<p style='color: #ffffff;'>The app automatically checks for <b>yt-dlp</b> updates on every launch. You can also manually check using the button in the sidebar to ensure the downloader always works with the latest website changes.</p>"
         )
         text_label = QLabel(manual_text)
         text_label.setWordWrap(True)
