@@ -4,6 +4,7 @@ dist/
 build/
 installer_output/
 *.spec
+!Media Downloader by Yash.spec
 
 # Python caches
 __pycache__/
