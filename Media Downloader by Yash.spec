@@ -1,11 +1,23 @@
 # -*- mode: python ; coding: utf-8 -*-
 
+from PyInstaller.utils.hooks import collect_all, collect_data_files
+
+ejs_datas, ejs_binaries, ejs_hiddenimports = collect_all('yt_dlp_ejs')
+certifi_datas = collect_data_files('certifi')
+
 a = Analysis(
     ['launch.py'],
     pathex=[],
-    binaries=[('ffmpeg.exe', '.'), ('ffprobe.exe', '.'), ('deno.exe', '.'), ('yt-dlp.exe', '.')],
-    datas=[('assets', 'assets')],
-    hiddenimports=[],
+    binaries=[
+        ('ffmpeg.exe', '.'),
+        ('ffprobe.exe', '.'),
+        ('deno.exe', '.'),
+    ] + ejs_binaries,
+    datas=[
+        ('assets/logo.png', 'assets'),
+        ('assets/logo.ico', 'assets'),
+    ] + ejs_datas + certifi_datas,
+    hiddenimports=ejs_hiddenimports,
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
@@ -17,10 +29,10 @@ a = Analysis(
         'PyQt6.QtBluetooth', 'PyQt6.QtNfc', 'PyQt6.QtPositioning', 'PyQt6.QtSensors',
         'PyQt6.QtSerialPort', 'PyQt6.QtTest', 'PyQt6.QtXml', 'PyQt6.QtDesigner',
         'PyQt6.QtHelp', 'PyQt6.QtOpenGL', 'PyQt6.QtPdf', 'PyQt6.QtPrintSupport',
-        'PyQt6.QtSvg', 'PyQt6.QtNetwork'
+        'PyQt6.QtSvg', 'PyQt6.QtNetwork',
     ],
     noarchive=False,
-    optimize=2,
+    optimize=1,
 )
 pyz = PYZ(a.pure)
 

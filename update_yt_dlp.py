@@ -1,96 +1,155 @@
 #!/usr/bin/env python
 """Auto-update module for yt-dlp in Media Downloader PC.
 
-This module checks for newer versions of yt-dlp and upgrades them automatically.
-Works in both development (Python) and compiled (.exe) environments.
-
-In development mode: uses pip install --upgrade yt-dlp
-In compiled .exe mode: downloads latest yt-dlp.exe from GitHub releases
+Checks PyPI for newer versions of yt-dlp and upgrades safely:
+- Development (Python) mode: runs `pip install --upgrade yt-dlp` without hot-unloading sys.modules.
+- Frozen (.exe) mode: downloads the pure-Python yt-dlp wheel from PyPI, verifies SHA-256 digest,
+  atomically installs into `%LOCALAPPDATA%\\Media Downloader by Yash\\yt_dlp_override`, and records
+  the version so the next launch loads it via sys.path.
 """
 
+import hashlib
+import json
+import logging
+import os
+import re
+import shutil
 import subprocess
 import sys
-import os
-import json
-import urllib.request
-import urllib.error
-import re
 import tempfile
-import shutil
-import logging
+import time
+import urllib.error
+import urllib.request
+import zipfile
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("yt-dlp-auto-update")
+logger.addHandler(logging.NullHandler())
 
-IS_FROZEN = getattr(sys, 'frozen', False)
+IS_FROZEN = getattr(sys, "frozen", False)
+APP_DATA_DIR_NAME = "Media Downloader by Yash"
+PYPI_URL = "https://pypi.org/pypi/yt-dlp/json"
+USER_AGENT = "MediaDownloaderByYash/2.2"
+
+
+def get_app_data_dir():
+    """Return the per-user LocalAppData directory for Media Downloader by Yash."""
+    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+    return os.path.join(base, APP_DATA_DIR_NAME)
+
+
+def get_override_dir():
+    """Return the pure-Python yt_dlp wheel overlay directory used in frozen builds."""
+    return os.path.join(get_app_data_dir(), "yt_dlp_override")
+
+
+def get_update_timestamp_file():
+    """Return path to JSON file storing the last background update check timestamp."""
+    return os.path.join(get_app_data_dir(), "last_update_check.json")
+
+
+def should_run_background_update_check(interval_hours=24):
+    """Return True if at least `interval_hours` have passed since the last update check."""
+    ts_file = get_update_timestamp_file()
+    try:
+        if not os.path.isfile(ts_file):
+            return True
+        with open(ts_file, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        last_ts = float(data.get("last_check", 0))
+        return (time.time() - last_ts) >= (interval_hours * 3600)
+    except Exception:
+        return True
+
+
+def record_update_check_timestamp():
+    """Record current timestamp atomically for 24-hour background update throttling."""
+    ts_file = get_update_timestamp_file()
+    try:
+        os.makedirs(os.path.dirname(ts_file), exist_ok=True)
+        tmp_path = ts_file + ".tmp"
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump({"last_check": time.time()}, f)
+        os.replace(tmp_path, ts_file)
+    except Exception as e:
+        logger.debug(f"Could not record update check timestamp: {e}")
+
+
+def get_override_version():
+    """Return the version recorded in the override directory, if present."""
+    version_file = os.path.join(get_override_dir(), "version.txt")
+    try:
+        if os.path.isfile(version_file):
+            with open(version_file, "r", encoding="utf-8") as f:
+                v = f.read().strip()
+                return v or None
+    except Exception:
+        pass
+    return None
 
 
 def get_current_yt_dlp_version():
     """Return the currently installed yt-dlp version string, or None if not installed."""
+    loaded_version = None
     try:
         import yt_dlp.version
-        return getattr(yt_dlp.version, "__version__", None)
+        loaded_version = getattr(yt_dlp.version, "__version__", None)
     except Exception as e:
         logger.debug(f"Could not determine current yt-dlp version: {e}")
-        return None
+
+    if IS_FROZEN:
+        override_v = get_override_version()
+        if override_v and compare_versions(override_v, loaded_version) > 0:
+            return override_v
+    return loaded_version
 
 
-def fetch_latest_yt_dlp_version_from_pypi():
-    """Fetch the latest yt-dlp version from PyPI JSON API."""
-    url = "https://pypi.org/pypi/yt-dlp/json"
+def fetch_latest_pypi_release():
+    """Fetch latest yt-dlp version, wheel URL, and SHA-256 digest in a single PyPI request."""
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "MediaDownloader/1.0"})
+        req = urllib.request.Request(PYPI_URL, headers={"User-Agent": USER_AGENT})
         with urllib.request.urlopen(req, timeout=15) as resp:
             data = json.load(resp)
-        return data.get("info", {}).get("version")
+        version = data.get("info", {}).get("version")
+        wheel_url = None
+        sha256 = None
+        for file_info in data.get("urls", []):
+            if file_info.get("packagetype") == "bdist_wheel" and str(file_info.get("filename", "")).endswith(".whl"):
+                wheel_url = file_info.get("url")
+                sha256 = (file_info.get("digests") or {}).get("sha256")
+                if "none-any" in file_info.get("filename", ""):
+                    break
+        if version:
+            return {"version": version, "wheel_url": wheel_url, "sha256": sha256}
     except Exception as e:
-        logger.warning(f"Could not fetch latest version from PyPI: {e}")
+        logger.warning(f"Could not fetch latest release from PyPI: {e}")
     return None
 
 
-def fetch_latest_yt_dlp_exe_url():
-    """Fetch the download URL for the latest yt-dlp.exe from GitHub releases.
-
-    Returns:
-        tuple: (version, download_url) or (None, None) on failure.
-    """
-    url = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest"
-    try:
-        req = urllib.request.Request(url, headers={
-            "User-Agent": "MediaDownloader/1.0",
-            "Accept": "application/vnd.github.v3+json"
-        })
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            data = json.load(resp)
-        
-        tag_name = data.get("tag_name", "")
-        version = tag_name.lstrip("v")
-        
-        # Find the yt-dlp.exe asset
-        for asset in data.get("assets", []):
-            if asset.get("name") == "yt-dlp.exe":
-                return version, asset.get("browser_download_url")
-        
-        logger.warning("yt-dlp.exe asset not found in latest release.")
-        return version, None
-    except Exception as e:
-        logger.warning(f"Could not fetch latest yt-dlp.exe from GitHub: {e}")
-    return None, None
+def fetch_latest_yt_dlp_version_from_pypi():
+    """Fetch the latest yt-dlp version string from PyPI JSON API."""
+    release = fetch_latest_pypi_release()
+    return release.get("version") if release else None
 
 
 def compare_versions(v1, v2):
-    """Compare two version strings. Returns -1, 0, or 1."""
-    v1 = v1.lstrip("v")
-    v2 = v2.lstrip("v")
-    
+    """Compare two version strings safely (handles None/empty). Returns -1, 0, or 1."""
+    s1 = str(v1 or "").strip().lstrip("v")
+    s2 = str(v2 or "").strip().lstrip("v")
+    if not s1 and not s2:
+        return 0
+    if not s1:
+        return -1
+    if not s2:
+        return 1
+
     def normalize(v):
         return [int(x) for x in re.findall(r"\d+", v)]
-    
-    n1, n2 = normalize(v1), normalize(v2)
+
+    n1, n2 = normalize(s1), normalize(s2)
     max_len = max(len(n1), len(n2))
     n1.extend([0] * (max_len - len(n1)))
     n2.extend([0] * (max_len - len(n2)))
-    
+
     for a, b in zip(n1, n2):
         if a < b:
             return -1
@@ -99,25 +158,15 @@ def compare_versions(v1, v2):
     return 0
 
 
-def get_yt_dlp_exe_path():
-    """Get the path to the bundled yt-dlp.exe (for frozen mode)."""
-    if IS_FROZEN:
-        # In frozen mode, binaries are extracted to sys._MEIPASS
-        base_path = sys._MEIPASS
-    else:
-        base_path = os.path.dirname(os.path.abspath(__file__))
-    return os.path.join(base_path, "yt-dlp.exe")
-
-
 def download_file(url, dest_path, progress_callback=None):
     """Download a file from URL to dest_path."""
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "MediaDownloader/1.0"})
-        with urllib.request.urlopen(req, timeout=300) as resp:
-            total_size = int(resp.headers.get('Content-Length', 0))
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req, timeout=180) as resp:
+            total_size = int(resp.headers.get("Content-Length", 0) or 0)
             downloaded = 0
-            chunk_size = 8192
-            with open(dest_path, 'wb') as f:
+            chunk_size = 16384
+            with open(dest_path, "wb") as f:
                 while True:
                     chunk = resp.read(chunk_size)
                     if not chunk:
@@ -132,22 +181,111 @@ def download_file(url, dest_path, progress_callback=None):
         return False
 
 
+def _sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _safe_extract_wheel(wheel_path, target_dir):
+    """Safely extract yt_dlp package files from a wheel archive without path traversal."""
+    real_target = os.path.realpath(target_dir)
+    with zipfile.ZipFile(wheel_path, "r") as zf:
+        for member in zf.infolist():
+            name = member.filename
+            if member.is_dir():
+                continue
+            if not (name.startswith("yt_dlp/") or ".dist-info/" in name):
+                continue
+            dest = os.path.realpath(os.path.join(real_target, name))
+            if not (dest.startswith(real_target + os.sep) or dest == real_target):
+                raise ValueError(f"Unsafe wheel member path: {name}")
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            with zf.open(member, "r") as src, open(dest, "wb") as out:
+                shutil.copyfileobj(src, out)
+
+
+def install_yt_dlp_wheel_overlay(wheel_url, expected_sha256, version):
+    """Download, verify SHA-256, and atomically install a yt-dlp wheel overlay."""
+    if not wheel_url or not expected_sha256:
+        logger.error("Missing wheel URL or SHA-256 digest.")
+        return False
+
+    override_dir = get_override_dir()
+    parent_dir = os.path.dirname(override_dir)
+    os.makedirs(parent_dir, exist_ok=True)
+
+    temp_root = tempfile.mkdtemp(prefix="yt_dlp_whl_", dir=parent_dir)
+    wheel_path = os.path.join(temp_root, "yt_dlp.whl")
+    staging_dir = os.path.join(temp_root, "staging")
+    backup_dir = override_dir + ".old"
+
+    try:
+        if not download_file(wheel_url, wheel_path):
+            return False
+
+        actual_sha = _sha256_file(wheel_path)
+        if actual_sha.lower() != str(expected_sha256).strip().lower():
+            logger.error(f"SHA-256 mismatch for yt-dlp wheel: expected {expected_sha256}, got {actual_sha}")
+            return False
+
+        os.makedirs(staging_dir, exist_ok=True)
+        _safe_extract_wheel(wheel_path, staging_dir)
+
+        if not os.path.isfile(os.path.join(staging_dir, "yt_dlp", "__init__.py")):
+            logger.error("Extracted wheel does not contain yt_dlp/__init__.py")
+            return False
+
+        with open(os.path.join(staging_dir, "version.txt"), "w", encoding="utf-8") as vf:
+            vf.write(str(version or ""))
+
+        if os.path.exists(backup_dir):
+            shutil.rmtree(backup_dir, ignore_errors=True)
+
+        moved_old = False
+        if os.path.exists(override_dir):
+            os.replace(override_dir, backup_dir)
+            moved_old = True
+
+        try:
+            os.replace(staging_dir, override_dir)
+        except Exception:
+            if moved_old and os.path.exists(backup_dir) and not os.path.exists(override_dir):
+                os.replace(backup_dir, override_dir)
+            raise
+
+        if os.path.exists(backup_dir):
+            shutil.rmtree(backup_dir, ignore_errors=True)
+        return True
+    except Exception as e:
+        logger.error(f"Failed to install yt-dlp wheel overlay: {e}")
+        return False
+    finally:
+        shutil.rmtree(temp_root, ignore_errors=True)
+
+
 def upgrade_yt_dlp_pip():
-    """Upgrade yt-dlp using pip (development mode)."""
+    """Upgrade yt-dlp using pip (development mode) without mutating sys.modules."""
     try:
         cmd = [sys.executable, "-m", "pip", "install", "--upgrade", "yt-dlp"]
         logger.info(f"Running: {' '.join(cmd)}")
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        run_kwargs = {
+            "capture_output": True,
+            "text": True,
+            "timeout": 120,
+            "encoding": "utf-8",
+            "errors": "replace",
+        }
+        if os.name == "nt":
+            run_kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+        result = subprocess.run(cmd, **run_kwargs)
         if result.returncode == 0:
             logger.info("yt-dlp upgrade via pip completed successfully.")
-            # Clear cached module info
-            for mod in list(sys.modules.keys()):
-                if "yt_dlp" in mod.lower():
-                    del sys.modules[mod]
             return True
-        else:
-            logger.error(f"pip upgrade failed: {result.stderr[:500]}")
-            return False
+        logger.error(f"pip upgrade failed: {(result.stderr or '')[:500]}")
+        return False
     except subprocess.TimeoutExpired:
         logger.error("pip upgrade timed out after 120 seconds.")
         return False
@@ -156,213 +294,86 @@ def upgrade_yt_dlp_pip():
         return False
 
 
-def upgrade_yt_dlp_exe():
-    """Upgrade yt-dlp.exe by downloading latest from GitHub (frozen mode)."""
-    logger.info("Checking GitHub for latest yt-dlp.exe...")
-    version, download_url = fetch_latest_yt_dlp_exe_url()
-    
-    if not download_url:
-        logger.error("Could not get download URL for yt-dlp.exe")
-        return False
-    
-    current_exe = get_yt_dlp_exe_path()
-    logger.info(f"Current yt-dlp.exe path: {current_exe}")
-    logger.info(f"Latest version available: {version}")
-    
-    # Download to temp file first
-    temp_dir = tempfile.mkdtemp()
-    temp_exe = os.path.join(temp_dir, "yt-dlp-new.exe")
-    
-    try:
-        logger.info(f"Downloading yt-dlp.exe v{version}...")
-        if not download_file(download_url, temp_exe):
-            logger.error("Failed to download yt-dlp.exe")
-            return False
-        
-        # Verify the downloaded file is valid (check if it's an executable)
-        if not os.path.exists(temp_exe) or os.path.getsize(temp_exe) < 1000:
-            logger.error("Downloaded file is too small or missing - likely not a valid exe")
-            return False
-        
-        # Replace the old exe with the new one
-        # We need to handle the case where the old exe is in use
-        backup_exe = current_exe + ".backup"
-        
-        # Try to rename old exe to backup (in case it's locked)
-        try:
-            if os.path.exists(backup_exe):
-                os.remove(backup_exe)
-            if os.path.exists(current_exe):
-                os.rename(current_exe, backup_exe)
-        except OSError as e:
-            logger.warning(f"Could not rename old exe (may be in use): {e}")
-            # Try direct copy instead
-            pass
-        
-        # Copy new exe to the target location
-        try:
-            shutil.copy2(temp_exe, current_exe)
-            logger.info(f"Successfully replaced yt-dlp.exe with v{version}")
-            
-            # Clean up backup
-            if os.path.exists(backup_exe):
-                try:
-                    os.remove(backup_exe)
-                except:
-                    pass
-            
-            return True
-        except OSError as e:
-            logger.error(f"Could not replace yt-dlp.exe: {e}")
-            # Try to restore backup
-            if os.path.exists(backup_exe) and not os.path.exists(current_exe):
-                try:
-                    os.rename(backup_exe, current_exe)
-                    logger.info("Restored original yt-dlp.exe from backup")
-                except:
-                    pass
-            return False
-    finally:
-        # Clean up temp files
-        try:
-            shutil.rmtree(temp_dir, ignore_errors=True)
-        except:
-            pass
-
-
 def check_and_upgrade_if_needed(autoupdate=True, minimum_version=None):
-    """Check if a newer yt-dlp version is available and upgrade if so.
-
-    Works in both development and compiled .exe environments.
-
-    Args:
-        autoupdate: If True, automatically upgrade when a newer version is found.
-        minimum_version: Optional version string. Upgrade only if latest > minimum_version.
+    """Check PyPI for a newer yt-dlp version and upgrade safely if available.
 
     Returns:
-        dict with keys: "current_version", "latest_version", "upgraded", "message".
+        dict with keys: "current_version", "latest_version", "upgraded", "restart_required", "message".
     """
+    current = get_current_yt_dlp_version()
+    release = fetch_latest_pypi_release()
+    record_update_check_timestamp()
+
+    if not release or not release.get("version"):
+        return {
+            "current_version": current,
+            "latest_version": None,
+            "upgraded": False,
+            "restart_required": False,
+            "message": "Could not check PyPI for the latest yt-dlp version (offline or rate-limited).",
+        }
+
+    latest = release["version"]
+    if minimum_version and compare_versions(latest, minimum_version) < 0:
+        return {
+            "current_version": current,
+            "latest_version": latest,
+            "upgraded": False,
+            "restart_required": False,
+            "message": f"Latest version ({latest}) is below minimum required ({minimum_version}). Skipping upgrade.",
+        }
+
+    if current is None and not IS_FROZEN:
+        return {
+            "current_version": None,
+            "latest_version": latest,
+            "upgraded": False,
+            "restart_required": False,
+            "message": f"yt-dlp is not installed in this environment (latest: {latest}).",
+        }
+
+    cmp = compare_versions(current, latest)
+    if cmp >= 0:
+        return {
+            "current_version": current,
+            "latest_version": latest,
+            "upgraded": False,
+            "restart_required": False,
+            "message": f"yt-dlp is already up to date (v{current}).",
+        }
+
+    if not autoupdate:
+        return {
+            "current_version": current,
+            "latest_version": latest,
+            "upgraded": False,
+            "restart_required": False,
+            "message": f"A newer yt-dlp version ({latest}) is available (current: {current}).",
+        }
+
     if IS_FROZEN:
-        # In frozen mode, we can't use pip or import yt_dlp.version reliably
-        # We'll check GitHub releases for the latest yt-dlp.exe version
-        logger.info("Running in frozen (.exe) mode")
-        
-        # Try to get current version from bundled yt-dlp
-        current = get_current_yt_dlp_version()
-        
-        # Fetch latest version from GitHub
-        latest, download_url = fetch_latest_yt_dlp_exe_url()
-        
-        if latest is None:
-            return {
-                "current_version": current,
-                "latest_version": None,
-                "upgraded": False,
-                "message": "Could not check for latest yt-dlp.exe version (offline or rate-limited).",
-            }
-        
-        message_parts = [f"Latest yt-dlp.exe version: {latest}"]
-        
-        if current:
-            message_parts.append(f"Current yt-dlp version: {current}")
-            cmp = compare_versions(current, latest)
-            if cmp < 0:
-                message_parts.append(f"A newer version ({latest}) is available than currently installed ({current}).")
-                if autoupdate:
-                    message_parts.append("Auto-upgrade enabled — upgrading now...")
-                    upgraded = upgrade_yt_dlp_exe()
-                    if upgraded:
-                        message_parts.append(f"Upgrade successful! New version: {latest}")
-                    else:
-                        message_parts.append("Auto-upgrade failed. You may need to download manually.")
-                else:
-                    message_parts.append("Run with autoupdate=True to auto-upgrade.")
-            elif cmp == 0:
-                message_parts.append("You are already on the latest yt-dlp version.")
-            else:
-                message_parts.append(f"Current version ({current}) is newer than latest ({latest}).")
-        else:
-            message_parts.append("Could not determine current yt-dlp version.")
-            if autoupdate and download_url:
-                message_parts.append("Attempting upgrade anyway...")
-                upgraded = upgrade_yt_dlp_exe()
-                if upgraded:
-                    message_parts.append(f"Upgrade successful! New version: {latest}")
-                else:
-                    message_parts.append("Auto-upgrade failed.")
-        
-        return {
-            "current_version": current,
-            "latest_version": latest,
-            "upgraded": upgraded if 'upgraded' in dir() else False,
-            "message": " | ".join(message_parts),
-        }
+        upgraded = install_yt_dlp_wheel_overlay(release.get("wheel_url"), release.get("sha256"), latest)
     else:
-        # Development mode: use pip
-        logger.info("Running in development (Python) mode")
-        current = get_current_yt_dlp_version()
-        latest = fetch_latest_yt_dlp_version_from_pypi()
-        
-        if latest is None:
-            return {
-                "current_version": current,
-                "latest_version": None,
-                "upgraded": False,
-                "message": "Could not check PyPI for latest yt-dlp version (offline or rate-limited).",
-            }
-        
-        message_parts = [f"Latest yt-dlp version: {latest}"]
-        
-        if current is None:
-            message_parts.append("yt-dlp is not installed in this environment.")
-            return {
-                "current_version": None,
-                "latest_version": latest,
-                "upgraded": False,
-                "message": " | ".join(message_parts),
-            }
-        
-        message_parts.append(f"Current yt-dlp version: {current}")
-        cmp = compare_versions(current, latest)
-        
-        if cmp < 0:
-            message_parts.append(f"A newer version ({latest}) is available than currently installed ({current}).")
-            if autoupdate:
-                message_parts.append("Auto-upgrade enabled — upgrading now...")
-                upgraded = upgrade_yt_dlp_pip()
-                if upgraded:
-                    message_parts.append(f"Upgrade successful! New version: {latest}")
-                else:
-                    message_parts.append("Auto-upgrade failed. You may need to upgrade manually.")
-            else:
-                message_parts.append("Run with autoupdate=True to auto-upgrade.")
-        elif cmp == 0:
-            message_parts.append("You are already on the latest yt-dlp version.")
-        else:
-            message_parts.append(f"Current version ({current}) is newer than PyPI latest ({latest}).")
-        
-        # Apply minimum_version filter if provided
-        if minimum_version:
-            try:
-                min_cmp = compare_versions(latest, minimum_version)
-                if min_cmp < 0:
-                    message_parts.append(f"Latest version ({latest}) is below minimum required ({minimum_version}). Not upgrading.")
-                    upgraded = False
-            except Exception as e:
-                logger.warning(f"Error applying minimum_version filter: {e}")
-        
+        upgraded = upgrade_yt_dlp_pip()
+
+    if upgraded:
         return {
             "current_version": current,
             "latest_version": latest,
-            "upgraded": upgraded if 'upgraded' in dir() else False,
-            "message": " | ".join(message_parts),
+            "upgraded": True,
+            "restart_required": True,
+            "message": f"Updated yt-dlp from v{current or 'unknown'} to v{latest}. Please restart the app to use the new version.",
         }
+
+    return {
+        "current_version": current,
+        "latest_version": latest,
+        "upgraded": False,
+        "restart_required": False,
+        "message": f"Failed to upgrade yt-dlp to v{latest}. Current version remains v{current or 'unknown'}.",
+    }
 
 
 if __name__ == "__main__":
-    result = check_and_upgrade_if_needed(autoupdate=True)
-    print(result["message"])
-    if result["upgraded"]:
-        print("yt-dlp has been upgraded. Please restart your application.")
-    else:
-        print("No upgrade performed.")
+    res = check_and_upgrade_if_needed(autoupdate=True)
+    print(res["message"])
